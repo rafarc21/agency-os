@@ -1,277 +1,337 @@
 # Agency OS — design
 
-Date: 2026-11-30. Owner: Rafa (Rafael Jeille). Status: draft for approval.
+Date: 2026-11-30. Revised 2026-12-02 (product + instance per agency + multi-project tasks).
+Owner: Rafa (Rafael Jeille). Status: draft for approval.
 
 ## 1. Intent
 
-Rafa runs small agency. Also works white-label inside client agency HM3.
-Needs one system for:
+Agency OS = PRODUCT. One codebase. Each agency runs own copy (an "instance").
+
+- First instance: Rafa's own agency. Brand still TBD, so nothing brand-specific in code.
+- Later: sell HM3 its own instance. Then other agencies.
+- New agency = one config file + one command. No code change.
+
+Each instance gives an agency:
 
 - task management, shared with clients in portal;
 - client requests feeding tasks;
 - proposals: create, send, accept;
 - billing portal: what is owed, what is next, invoices.
 
-All data in ONE database. Any agent reaches it through ONE door (MCP).
-Infra must stay cheap: Cloudflare Workers Paid ($5/mo) + Neon free.
+All instance data in ONE database. Any agent reaches it through ONE door (MCP).
+Infra stays cheap: Cloudflare Workers Paid ($5/mo) + Neon free.
 
 Base: Kaneo (https://github.com/usekaneo/kaneo, MIT). Rafa prefers it over Seeder.
 Directus Agency OS rejected.
 
 ## 2. Who uses it
 
-Two workspaces, one deployment.
+### 2.1 Instances in v1
 
-| Workspace | Brand shown | Staff | Clients (projects) | Issuers |
+| Instance | Brand | Staff | Clients | Issuers |
 |---|---|---|---|---|
-| Rafa | Rafa's brand | Rafa, his team | HM3, TheSummerHunter, Arvios | Yangflow LLC (USD, Mercury); Samanta MEI (BRL, Pix → Nubank) |
-| HM3 | HM3 only | Rafa (as HM3 staff, @hm3.com) | Pahi, Brown Butter Cookie, Wicked White | none in v1 |
+| Rafa's agency (real) | TBD, from config | Rafa, his team | HM3, TheSummerHunter, Arvios | Yangflow LLC (USD, Mercury); Samanta MEI (BRL, Pix → Nubank) |
+| HM3 demo (pitch) | HM3 | Rafa | seeded demo data shaped like Pahi, BBC, Wicked White | none |
 
-Facts (from email + rafarjeille.com repo, 2026-11-30):
+- HM3 adoption = Rafa's PITCH, not agreed (Rafa 2026-11-30).
+- Rafa's real HM3 work lives in HIS instance in v1: client HM3, one project per HM3 end client (HM3 · Pahi, HM3 · Brown Butter Cookie, HM3 · Wicked White). MY CALL. Reason: HM3 end clients never log in before HM3 agrees, so white-label not needed yet; billing HM3 stays one database.
+- HM3 demo instance proves "new agency from config". Seeded, no real client data.
+- On HM3 purchase (later, §11 "Later"): HM3 gets real instance. Rafa's HM3 projects move there. Rafa bills HM3 from his instance by pulling time over API.
+- Existing boards (https://pahi.hm3.com/cro/, https://brownbutter.hm3.com, Pages + KV in rafarjeille.com repo) keep running until HM3 adopts.
+
+### 2.2 Facts (email + rafarjeille.com repo, 2026-11-30)
 
 - Brown Butter Cookie = HM3 end client. Rafa bills HM3 for it (INV-020131, $875/mo, Mercury).
 - TheSummerHunter billed BRL by Samanta MEI via Pix (SMG-2026-001). Not Mercury.
 - HM3↔Yangflow MSA v3 (2026-08-19): SOW per job; retainer; out-of-scope $80/h in 30-min steps, written approval first; one named approver per SOW; requests acknowledged within 2 business days.
 - Arvios billing setup: unknown.
-- HM3 adoption = Rafa's PITCH, not agreed. v1 HM3 workspace: tasks, requests, proposals. Run by Rafa. HM3 billing to its clients deferred until HM3 adopts.
-
-v1 HM3 workspace users: Rafa + his team only. MY CALL. Reason: inviting HM3 end clients needs HM3's agreement, and HM3 has not agreed. HM3 staff and end clients join after adoption. Existing boards (https://pahi.hm3.com/cro/, https://brownbutter.hm3.com, Pages + KV in rafarjeille.com repo) keep running side by side until then. HM3 workspace doubles as pitch demo.
 
 ## 3. Goals
 
-1. Client logs in. Sees only shared tasks, own requests, own proposals, own invoices.
-2. Internal cards live on same board as shared cards. Flagged internal. Never leak.
-3. Client submits request. Team acknowledges, estimates, client approves in portal, request becomes task.
-4. Proposal written in OS, sent by link, accepted in portal. Acceptance = signed SOW.
-5. Billing portal per client: open balance per currency, upcoming charges, invoice history, pay link.
-6. Agents read/write all of above via one MCP server, under normal permissions.
-7. Each workspace shows its own brand. HM3 workspace shows HM3 only.
+1. New agency instance from one config file + one command. Brand, domain, issuers, payment details = config or data. Zero agency names in code.
+2. Client logs in. Sees only shared tasks, own requests, own proposals, own invoices.
+3. Internal cards + internal comments live beside shared ones. Never leak.
+4. Task can belong to several projects at once (Notion-style).
+5. Client submits request. Team acknowledges, estimates, client approves in portal, request becomes task.
+6. Proposal written in OS, sent by link, accepted in portal. Acceptance = signed SOW.
+7. Billing portal per client: open balance per currency, upcoming charges, invoice history, pay link.
+8. Agents read/write all of above via one MCP server, under normal permissions.
+9. Update all instances with one command.
 
 ## 4. Non-goals (v1)
 
-- HM3 billing its own clients (Pahi etc.). Deferred until HM3 adopts.
-- Creating Mercury invoices from the OS. See §10.6.
-- Brazilian payment gateway. Pix shown as key + QR, paid status marked by hand.
+- Real HM3 instance, HM3 billing its own clients, hm3.com hostname, HM3 email sender. All wait for HM3 purchase.
+- Self-serve signup for agencies. Rafa provisions each instance.
+- Admin UI for instance config. Config file is source of truth in v1.
+- Creating Mercury invoices from OS. See §10.6.
+- Brazilian payment gateway. Pix shown as key + QR, paid marked by hand.
 - Stripe direct integration, subscriptions engine.
-- Importing or syncing existing tasks. OS starts empty. MY CALL. Arvios engineering tasks stay in GitHub Projects (arvios-hq/arvios-os, project #4), since fleet tooling reads them there. Arvios in OS = proposals, requests, billing only.
-- E-signature provider. Typed-name acceptance is enough.
+- Importing or syncing existing tasks. OS starts empty. MY CALL. Arvios engineering tasks stay in GitHub Projects (arvios-hq/arvios-os, project #4); fleet tooling reads them there. Arvios in OS = proposals, requests, billing only.
+- E-signature provider. Typed-name acceptance enough.
 - Accounting, taxes, payroll.
 
 ## 5. Anti-goals (failure even if it works)
 
-- Any internal task, comment, time entry or price leaks to client role. Any read path.
-- HM3 workspace shows Yangflow, Rafa's brand or wholesale prices ($80/h to HM3, $875 to HM3). Anywhere: UI, emails, PDFs, page titles, MCP output.
-- Monthly infra bill grows past ~$5 + usage cents.
-- Public port repo carries Rafa's private agency code or client data.
+- Internal task, comment, time entry or price leaks to client role. Any read path.
+- One instance shows another instance's brand, data or prices. Example: HM3 instance shows Yangflow, Rafa's brand, $80/h, $875.
+- Agency-specific string, logo, rate or legal name hardcoded in code.
+- Monthly infra bill for Rafa's account grows past ~$5 + usage cents.
+- Public port repo carries agency code or client data.
 
 ## 6. Constraints
 
 - **Runtime:** Workers Paid, `nodejs_compat`. Free plan 10 ms CPU breaks password hashing. Containers rejected (cost).
-- **DB:** Neon free. 1 GB/project, 100 CU-h/month/project, scale-to-zero after 5 min idle. Scheduled jobs must not poll faster than ~hourly, or DB never sleeps and CU-h runs out.
+- **DB:** Neon free, one Neon project per instance. 1 GB/project, 100 CU-h/month/project, scale-to-zero after 5 min idle. Jobs must not poll faster than ~hourly, or DB never sleeps.
 - **Bundle:** 10 MB gzip limit. Spike measured 3.87 MB (37%).
-- **Mercury:** read-write API tokens require IP allowlist. Workers have no static egress IP. So Worker holds READ-ONLY Mercury token only. AR (invoices) API is beta; access on Rafa's plan unverified (release note 2026-08-31 says all plans; docs page conflicts).
-- **Mercury plans:** cards on Mercury invoices work via connected Stripe (~2.9% + 30¢), no Pro needed. Recurring invoices + ACH debit need Plus (~$35/mo). Not in v1.
-- **Secrets:** Infisical project `agents`, read with `secrets` CLI. Never in repo.
+- **Mercury:** read-write tokens require IP allowlist. Workers have no static egress IP. Worker holds READ-ONLY token only. AR API beta; access on Rafa's plan unverified.
+- **Mercury plans:** cards on Mercury invoices via connected Stripe (~2.9% + 30¢), no Pro needed. Recurring invoices + ACH debit need Plus (~$35/mo). Not in v1.
+- **Secrets:** Infisical project `agents`, one folder per instance, read with `secrets` CLI. Never in repo.
 
 ## 7. Approaches
 
+### 7.1 Where agency features live — picked A (Rafa 2026-11-30)
+
 | | What | Win | Cost |
 |---|---|---|---|
-| **A (picked)** | Private downstream copy of port in rafarc21/agency-os. Agency features native: real tables, API routes, web pages, MCP tools. | Real tables. One app, one login. One MCP door. | Upstream updates flow two hops. Agency code mostly new files, so conflicts small. |
-| B | Kaneo plugin (`@kaneo/plugin-sdk`). | Port untouched. Easy upstream. | Plugin storage = JSON key-value only (billing totals clumsy). Plugins cannot add MCP tools. Plugins load at runtime from npm; Workers cannot, loader needs rewrite. |
-| C | Separate portal Worker, own tables, same Neon DB. | Full freedom. Port clean. | Two apps, glued logins. Client hops between board and billing. |
+| **A (picked)** | Private downstream copy of port in rafarc21/agency-os. Agency features native. | Real tables. One app, one login. One MCP door. | Upstream updates flow two hops. Agency code mostly new files. |
+| B | Kaneo plugin (`@kaneo/plugin-sdk`). | Port untouched. | Plugin storage = JSON key-value only. No MCP tools from plugins. Runtime npm loading impossible on Workers. |
+| C | Separate portal Worker, same DB. | Full freedom. | Two apps, glued logins. |
 
-Rafa picked A, 2026-11-30.
+### 7.2 How each agency gets its own OS — picked 1 (Rafa 2026-12-02)
+
+| | What | Win | Cost |
+|---|---|---|---|
+| **1 (picked)** | Instance per agency: own Worker, own Neon project, own R2 bucket. Same code. Config file + command. | Isolation by construction, not filters. White-label automatic. Each instance fits Neon free. Instance can run in agency's own Cloudflare account. | N deploys per update (scripted). Cross-instance billing = API pull, not join. |
+| 2 | One shared app, agencies as tenants. | One deploy. Onboarding = form. | All agencies share one free DB. Kaneo instance settings (name, email sender) global → new tenant layer over everything. Cross-agency leak = new risk class. |
+| 3 | Start shared, move to own copy on purchase. | — | Needs both + migration tooling. Dropped. |
 
 ## 8. Architecture
 
-### 8.1 Repos (three tiers)
+### 8.1 Repos
 
 ```
-usekaneo/kaneo            upstream, MIT
-  └─ rafarc21/kaneo-cloudflare   PUBLIC. Cloudflare port + hidden tasks. Generic. Upstreamable.
-       └─ rafarc21/agency-os      PRIVATE. Agency features. Branding. Deploy config.
+usekaneo/kaneo                    upstream, MIT
+  └─ rafarc21/kaneo-cloudflare    PUBLIC. CF port + hidden tasks/comments + multi-project tasks. Generic.
+       └─ rafarc21/agency-os      PRIVATE. Agency features + instance kit + instance configs.
 ```
 
-- Port repo: no client names, no agency code. README states clearly: unofficial Cloudflare port.
-- Hidden tasks (§9) live in PORT repo. Generic feature. Offer upstream later.
-- agency-os merges port `main` regularly. Agency code in new dirs (`apps/api/src/agency/`, `apps/web/src/agency/`, `packages/mcp/src/agency/`). Edits to existing files kept to route/menu registration.
+- Port repo: no agency names, no agency code. README: unofficial Cloudflare port.
+- Generic features (§9, §9b) live in PORT repo. Offer upstream later.
+- agency-os merges port `main` regularly. Agency code in new dirs (`apps/api/src/agency/`, `apps/web/src/agency/`, `packages/mcp/src/agency/`, `instances/`, `tools/instance/`). Edits to existing files limited to registration points.
 
-### 8.2 Runtime
+### 8.2 Runtime (per instance)
 
 | Concern | Cloudflare piece | Spike status |
 |---|---|---|
 | API (Hono) | Worker, `nodejs_compat` | proven |
-| Web SPA (Vite) | Worker static assets | not built yet |
+| Web SPA (Vite) | same Worker, static assets | not built yet |
 | DB | Hyperdrive → Neon Postgres | proven locally; prod pooling unverified |
-| Files | R2 (replaces S3 client) | todo |
+| Files | R2 bucket (replaces S3 client) | todo |
 | Realtime | Durable Objects (replaces node-ws + Redis) | stubbed (501) |
 | Scheduled jobs | Cron Triggers (replaces croner, 8 jobs) | stubbed |
 | Webhook delivery | Queues (replaces setInterval worker) | skipped |
 | Errors | @sentry/cloudflare | no-op |
-| Email | existing Kaneo email path, provider TBD by builder | unverified |
+| Email | Kaneo email path, provider TBD by builder | unverified |
 
 Spike evidence: https://github.com/rafarc21/kaneo-cloudflare/pull/3, `docs/cloudflare/SPIKE.md`.
 
-### 8.3 One database
+### 8.3 One database per instance
 
-- One Neon project. Kaneo tables in `public` schema (unchanged).
+- One Neon project per instance. Kaneo tables in `public` schema (unchanged).
 - Agency tables in Postgres schema `agency`. FKs to Kaneo `workspace`, `project`, `task`, `user`.
-- Migrations: Drizzle, one ordered chain run from CI/Node (spike moved migrations out of Worker boot).
+- Migrations: Drizzle, one ordered chain, run by instance tool before deploy (spike moved migrations out of Worker boot).
 
-## 9. Hidden tasks (port repo)
+### 8.4 Instance kit
 
-Rafa decision 2026-11-30: option B. One board. Card flagged internal. Every read path filters it.
+**Config file** `instances/<slug>/instance.config.ts`, typed + validated (Zod). Holds NO secrets. MY CALL on shape:
+
+| Section | Fields |
+|---|---|
+| `instance` | slug, display name, default locale (`en` \| `pt`), timezone |
+| `cloudflare` | account id, worker name, hostnames, R2 bucket name |
+| `neon` | project id (filled by `new`) |
+| `brand` | name, logo + favicon paths, colors, email sender name + address, PDF header, legal footer |
+| `proposalBrands` | list of brands proposals may use (replaces hardcoded `rafael \| hm3`) |
+| `issuers` | legal name, currency, rail (`mercury` \| `pix_manual` \| `manual`), non-secret rail ids (Mercury account id, Pix key) |
+| `features` | billing on/off, Mercury sync on/off, requests on/off |
+| `denylist` | strings that must never render in this instance (other brands, wholesale rates) |
+| `secrets` | Infisical folder path for this instance |
+
+**Secrets** per instance in Infisical folder (e.g. `/rafa-agency`, `/hm3`): `AUTH_SECRET`, Neon connection string, Mercury read-only token, email provider key, Sentry DSN. Pushed to Worker as Worker secrets by tool.
+
+**Commands** (`tools/instance/`, run locally via `secrets run`):
+
+| Command | Does |
+|---|---|
+| `instance new <slug>` | create Neon project (Neon API), Hyperdrive config, R2 bucket, Worker; write ids back to config; run migrations; seed brand, issuers, owner user, default roles |
+| `instance deploy <slug>` | validate config → migrate → build with config → push secrets → `wrangler deploy` → smoke check |
+| `instance deploy --all` | same for every instance, one by one, stop on first failure |
+| `instance check <slug>` | render client-facing pages + emails + PDFs; fail on any `denylist` hit or missing brand asset |
+
+- Build injects config at build time (brand, hostnames) + seeds data rows (issuers, roles) idempotently on deploy.
+- Instance may target Rafa's Cloudflare account or agency's own (config `cloudflare.accountId`). Instances in Rafa's account share one Workers Paid plan.
+- Default brand in code = neutral ("Agency OS"). No Rafa/HM3/Yangflow strings anywhere in code.
+
+## 9. Hidden tasks + internal comments (port repo)
+
+Rafa decision 2026-11-30: one board, card flagged internal, every read path filters.
 
 - `task.visibility`: `shared` | `internal`.
-- New permission `task:read_internal` in `packages/permissions` statement. Built-in roles owner/admin/member get it. Client role does not.
-- Project setting `defaultTaskVisibility`. System default `internal` (fail closed). MY CALL. Reason: forgetting a flag must hide, never expose.
+- New permission `task:read_internal`. Built-in owner/admin/member get it. Client role does not.
+- Project setting `defaultTaskVisibility`. System default `internal` (fail closed). MY CALL.
 - Subtask of internal task inherits internal.
-- Time entries never visible to client role, on any task. MY CALL (fail closed). Clients see billed hours only as invoice lines.
-- Comments: per-comment `visibility` (`shared` | `internal`). Rafa decision 2026-12-01. Staff composer defaults to `internal` (fail closed); one click flips to shared. Client-written comments always `shared`. New permission `comment:read_internal`; client role lacks it.
-- Internal comments filtered on same paths as internal tasks: comment lists, comment counts, activity, notifications (in-app + email), search, realtime, MCP, webhooks.
-- **Leak audit — every path must filter:** board/list/calendar views, task detail by id/number, search, activity feed, notifications (in-app + email), comments, time entries, assets/attachments, task relations + subtask counts, calendar ICS feed, exports, public project links, webhooks, MCP tools, realtime broadcasts (DO).
-- Test: one automated test per path. Client-role fixture user. Asserts internal task invisible, including counts and 404 vs 403 shape (404, so existence not revealed).
-- Estimate: ~4-5 days incl. audit (tasks ~2, comments ~2).
+- Time entries never visible to client role. MY CALL. Clients see billed hours only as invoice lines.
+- Comments: per-comment `visibility` (`shared` | `internal`). Rafa decision 2026-12-01. Staff composer defaults `internal`; one click flips. Client-written comments always `shared`. New permission `comment:read_internal`.
+- **Leak audit — every path filters tasks AND comments:** board/list/calendar, task detail by id/number, search, activity, notifications (in-app + email), comments + counts, time entries, assets, relations + subtask counts, ICS feed, exports, public project links, webhooks, MCP, realtime (DO).
+- Test per path. Client-role fixture user. Internal item invisible incl. counts. Hidden item → 404, not 403.
+- Estimate 4-5 days.
+
+## 9b. Multi-project tasks (port repo)
+
+Rafa ask 2026-12-02: task in several projects at once, like Notion relation. Design = MY CALL:
+
+- Join table `task_project(task_id, project_id, position, added_at)`.
+- `task.projectId` stays = HOME project. Home owns task number (e.g. PAH-12). Most of Kaneo's ~160 `taskTable.projectId` refs keep working.
+- Task shows on board of every linked project. Same number everywhere.
+- Status belongs to task (Notion-like). Moving card on any board changes status everywhere. Board column chosen by matching status slug; no matching column → first column + badge.
+- Position per board (`task_project.position`).
+- Links only within same workspace.
+- Access: user reads task if they can access ANY linked project. Visibility rules (§9) still apply on top.
+- Labels + custom fields: home project's apply everywhere.
+- Removing home link: pick new home; task renumbered in new home.
+- Every path from §9 audit + board queries, search dedupe, notifications, realtime channels per linked project, MCP (`projectIds[]`).
+- Estimate 4-6 days.
 
 ## 10. Agency features (agency-os repo)
 
-### 10.1 Roles + tenancy
+### 10.1 Roles + tenancy inside an instance
 
-- Kaneo workspace = agency brand. Kaneo project = one engagement or client stream.
-- Custom workspace role `client` (Kaneo `workspace_role` rows): task read (shared only), task comment, request create, proposal read/accept, invoice read. No `task:read_internal`.
-- Client user scoped to their projects via Kaneo project access mode `selected`.
-- `agency.client` row groups projects + users of one client company. Billing + proposals hang off it.
-- One `approver` user per client (per SOW). Only approver can approve estimates and accept proposals.
+- Instance usually holds one Kaneo workspace (the agency). Kaneo project = engagement or client stream.
+- Custom workspace role `client`: task read (shared only), comment, request create, proposal read/accept, invoice read. No `*:read_internal`.
+- Client user scoped to their projects via Kaneo access mode `selected`.
+- `agency.client` groups projects + users of one client company. Billing + proposals hang off it.
+- One `approver` user per client (per SOW). Only approver approves estimates + accepts proposals.
 
 ### 10.2 Data model (schema `agency`)
 
 | Table | Key fields |
 |---|---|
-| `client` | workspace_id, name, logo, default_currency, default_issuer_id, approver_user_id |
+| `client` | workspace_id, name, logo, default_currency, default_issuer_id, approver_user_id, mercury_customer_id |
 | `client_project` | client_id, project_id |
-| `issuer` | workspace_id, legal_name, currency, rail (`mercury` \| `pix_manual` \| `manual`), rail config (pix key, Mercury account id — no secrets) |
+| `issuer` | workspace_id, legal_name, currency, rail, non-secret rail config; seeded from instance config |
 | `engagement` | client_id, proposal_id, pricing_model (`retainer` \| `milestone` \| `hourly`), amount, rate_cents, currency, starts_on, ends_on, status |
-| `schedule_item` | engagement_id, due_on, amount, currency, label, invoice_id (null until invoiced) — drives "what's next" |
-| `proposal` | workspace_id, client_id or prospect (name, email), brand, lang (`en` \| `pt`), title, body_md, line_items json, currency, status, share_token, version, accepted_name, accepted_at, accepted_ip |
+| `schedule_item` | engagement_id, due_on, amount, currency, label, invoice_id (null until invoiced) |
+| `proposal` | workspace_id, client_id or prospect (name, email), brand, lang, doc json, currency, status, share_token, version, accepted_name, accepted_at, accepted_ip, picks json |
 | `invoice` | issuer_id, client_id, number, currency, total_cents, due_on, status, source (`mercury` \| `manual`), external_id, pay_url, pdf_asset_id, line_items json |
 | `payment` | invoice_id, amount_cents, paid_on, method, source |
 | `request` | client_id, project_id, title, body, status, acknowledged_at, scope (`in` \| `out`), estimate_minutes, rate_cents, approved_by, approved_at, task_id |
-| time | reuse Kaneo `time_entry`; add `billable`, `billed_invoice_id` via side table `agency.time_billing` (keeps Kaneo table untouched) |
+| `time_billing` | time_entry_id, billable, billed_invoice_id (side table; Kaneo `time_entry` untouched) |
 
-Money: integer cents + ISO currency. No float. No FX conversion; totals grouped per currency.
+Money: integer cents + ISO currency. No float. No FX; totals grouped per currency.
 
 ### 10.3 Branding + white-label
 
-- Brand per workspace: logo, name, colors, email sender name, PDF header, page title.
-- Host → workspace brand map. Each brand gets own hostname. Login page shows brand from hostname.
-- HM3 hostname under hm3.com + HM3 email sender (SPF/DKIM on hm3.com): deferred until HM3 adopts. v1 HM3 workspace runs on Rafa's hostname with HM3 brand.
-- When built: builder verifies which Cloudflare account holds hm3.com zone (Infisical `/hm3` has HM3-scoped CF token; existing hm3.com Pages deploy via wrangler). Then picks Cloudflare for SaaS custom hostname or thin proxy Worker.
-- Hide "Kaneo"/"Yangflow"/Rafa strings in HM3 brand: UI chrome, emails, PDFs, OpenGraph, MCP server name.
-- Test: render every client-facing page + email under HM3 brand. Grep output for forbidden strings list. Fails CI on hit.
+- Brand from instance config: logo, name, colors, email sender, PDF header, page title, OpenGraph, MCP server name.
+- No "Kaneo" in client-facing chrome. Attribution to Kaneo (MIT) stays in license/about page only.
+- White-label by construction: instance only knows its own brand. `instance check` enforces `denylist`.
+- Custom hostname per instance from config. Agency's own domain: easiest when instance runs in agency's Cloudflare account; else Cloudflare for SaaS custom hostname. Builder picks per instance.
 
 ### 10.4 Requests
 
-Flow mirrors HM3 MSA:
+Flow mirrors HM3 MSA; SLA + increments configurable per engagement:
 
-1. Client (any client user) submits request in portal. Status `new`.
-2. Staff acknowledges. SLA 2 business days. Cron flags overdue to staff.
+1. Client submits request in portal. Status `new`.
+2. Staff acknowledges. SLA default 2 business days. Cron flags overdue.
 3. Staff marks scope.
    - `in`: becomes shared task. Done.
-   - `out`: staff enters estimate (minutes, 30-min steps) × rate. Status `estimated`.
-4. Approver approves in portal. Name + timestamp stored = written approval. Status `approved`.
+   - `out`: estimate (minutes, 30-min steps) × rate. Status `estimated`.
+4. Approver approves in portal. Name + time stored = written approval. Status `approved`.
 5. Task created (shared), linked. Time tracked on task.
-6. Billable time rolls into next invoice draft for that client.
+6. Billable time rolls into next "to invoice" list for that client.
+
+v1 HM3 approvals: HM3 staff not logging in yet → Rafa records approval from email (note + attachment) on request.
 
 ### 10.5 Proposals
 
-- Replaces files at rafarjeille.com/proposals/<slug>. 14 exist. Imported once.
-- Document schema = existing Zod schema in rafarjeille.com `src/content.config.ts`. MY CALL. Covers: client, meta, lang (`en` \| `pt`), brand (`rafael` \| `hm3`), executive summary, deliverables, phases + timeline, pricing (`hourly` \| `fixed` \| `retainer` \| `launch`), add-ons, pick groups, tiers, about, testimonials, CTA. Stored as JSON in `proposal.doc`, validated by same schema.
-- Look matches current pages. Builder ports renderer from Astro to OS stack.
-- Editor v1: structured form per section. Agents write full documents via MCP (they already write these files today).
-- Old rafarjeille.com/proposals links stay up unchanged. New proposals live in OS only.
+- Replaces files at rafarjeille.com/proposals/<slug>. 14 exist. Imported once into Rafa's instance.
+- Document schema = existing Zod schema in rafarjeille.com `src/content.config.ts`, with `brand` enum replaced by instance `proposalBrands`. MY CALL. Covers client, meta, lang, brand, summary, deliverables, phases + timeline, pricing (`hourly` \| `fixed` \| `retainer` \| `launch`), add-ons, pick groups, tiers, about, testimonials, CTA. Stored as JSON in `proposal.doc`.
+- Look matches current pages. Builder ports renderer from Astro to OS stack. Brand styling from instance config.
+- Editor v1: structured form per section. Agents write full documents via MCP.
+- Old rafarjeille.com/proposals links stay up. New proposals live in OS only.
 - Send: share link with token. Prospect needs no account.
-- Accept: approver (or prospect) types full name, ticks terms, submits. Store name, time, IP, proposal version. Accepted version frozen.
-- Accept records client's picks: tier, add-ons, pick-group choices. MY CALL.
+- Accept: types full name, ticks terms, submits. Store name, time, IP, version, picks (tier, add-ons, pick-group choices). Accepted version frozen.
 - On accept: create `client` (if prospect) + `engagement` + project + `schedule_item`s from PICKED pricing. Invite approver as client user.
-- cal.com stays for calls. Not acceptance anymore.
-- Agents draft proposals via MCP. Human sends.
+- cal.com stays for calls only.
 
 ### 10.6 Billing
 
-**USD via Mercury (Yangflow LLC).**
-- Rafa creates invoices in Mercury (web app, or local Mercury MCP on his Mac).
-- Worker cron (≤ every 6 h, plus manual "refresh" button) pulls AR invoices with READ-ONLY token. Upserts `invoice` + `payment`. Matches client by Mercury customer id stored on `client`.
+Driven by `issuers` in instance config.
+
+**`mercury` rail (Rafa: Yangflow LLC, USD).**
+- Agency creates invoices in Mercury (web app, or local Mercury MCP).
+- Cron (≤ every 6 h, plus "refresh" button) pulls AR invoices with READ-ONLY token. Upserts `invoice` + `payment`. Matches client by `mercury_customer_id`.
 - Portal shows Mercury hosted pay link (ACH; card via Mercury's Stripe connection).
-- OS builds monthly "to invoice" list per client: due schedule items + approved billable time. Rafa copies into Mercury. Cuts manual work without needing write access.
+- "To invoice" list per client monthly: due schedule items + approved billable time. Agency copies into Mercury.
 
-**BRL via Pix (Samanta MEI).**
-- Invoice created in OS (`source=manual`). PDF from OS, styled like current rafarjeille.com/invoices generator.
+**`pix_manual` rail (Rafa: Samanta MEI, BRL).**
+- Invoice created in OS (`source=manual`). PDF from OS, styled from brand config.
 - PDF + portal show Pix key + static Pix QR (BR Code payload, no gateway).
-- Staff marks paid. Creates `payment`.
+- Staff marks paid → `payment`.
 
-**Portal view per client:**
-- Open balance, per currency.
-- Next charges (schedule items, next 90 days).
-- Invoice history with PDF + pay link + status.
+**`manual` rail.** Same as Pix without QR. Bank details text from config.
 
-**HM3 → Pahi billing:** not in v1.
+**Portal view per client:** open balance per currency; next charges (90 days); invoice history with PDF + pay link + status.
 
-### 10.7 Billing HM3 for work done inside HM3 workspace
+### 10.7 Agents' single door (MCP)
 
-MY CALL, whole section.
-
-- Rafa's team works HM3 clients inside HM3 workspace (white-label). Yangflow bills HM3 from Rafa's workspace (HM3 = client there).
-- Staff-only rollup: time by Rafa's team on HM3-workspace tasks → "to invoice" list for client HM3 in Rafa's workspace. Retainer ($875/mo) from HM3 engagement schedule. Out-of-scope at MSA rate ($80/h, 30-min steps).
-- Rollup rendered ONLY in Rafa's workspace, to its staff. Never in HM3 workspace UI, emails, PDFs or MCP output scoped to HM3 workspace.
-- Out-of-scope request from HM3: lives in Rafa's workspace under client HM3. HM3 approver approves at $80. Until HM3 staff log in, Rafa records approval from email (note + attachment). Resulting task created in HM3 workspace project; `request.task_id` may point across workspaces.
-- End-client approval at HM3's retail rate: deferred with HM3 billing.
-- Leak test: render HM3 workspace output; assert no "$80", "Yangflow", Rafa brand, wholesale amounts.
-
-### 10.8 Agents' single door (MCP)
-
-- Kaneo MCP (`packages/mcp`) calls HTTP API with user/API-key token. Permissions apply automatically.
+- Kaneo MCP (`packages/mcp`) calls HTTP API with API-key token. Permissions apply automatically.
 - Add agency tools: clients, proposals (list/get/create draft/update), requests (list/get/ack/estimate), invoices + payments (read), schedule (read), "to invoice" list.
-- Agent tokens = Kaneo API keys bound to a staff user. Internal tasks visible to staff tokens only.
-- No raw DB access for agents. MY CALL. Reason: MCP keeps white-label + hidden-task filters in force.
+- One MCP endpoint per instance. Agent token = API key bound to staff user.
+- No raw DB access for agents. MY CALL. MCP keeps visibility filters in force.
 
 ## 11. Phases
 
-MY CALL on order: ship usable slices early; realtime last.
+MY CALL on order: usable slices early; second instance proves kit; realtime last.
 
 | # | Phase | Repo | Estimate |
 |---|---|---|---|
-| P1 | Core port: Hyperdrive pooling, R2, Sentry, static web, env layer, cron triggers, deploy pipeline, README "unofficial Cloudflare port". Web polls instead of WebSocket. | port | 6-10 days |
+| P1 | Core port: Hyperdrive pooling, R2, Sentry, static web, env layer, Cron Triggers, deploy pipeline, README. Web polls instead of WebSocket. | port | 6-10 days |
 | P2 | Hidden tasks + internal comments + leak-audit tests | port | 4-5 days |
-| P3 | agency-os downstream: client role, `agency` schema, branding + hostnames, requests flow | agency-os | 4-6 days |
-| P4 | Proposals: structured schema, renderer port, form editor, share link, acceptance with picks, import 14 existing | agency-os | 6-8 days |
-| P5 | Billing: Mercury read sync, BRL invoices + Pix QR + PDF, portal view, "to invoice" list, HM3 cross-workspace rollup | agency-os | 5-6 days |
-| P6 | MCP agency tools | agency-os | 1-2 days |
-| P7 | Realtime via Durable Objects; Queues for webhooks | port | 4-6 days |
+| P3 | Multi-project tasks | port | 4-6 days |
+| P4 | Instance kit: config schema, neutral default brand, brand injection, `new` / `deploy` / `deploy --all` / `check`; Rafa's instance live | agency-os | 3-5 days |
+| P5 | Agency core: client role, `agency` schema, requests flow | agency-os | 4-5 days |
+| P6 | Proposals: schema, renderer port, form editor, share link, accept with picks, import 14 | agency-os | 6-8 days |
+| P7 | Billing: Mercury read sync, Pix/manual invoices + PDF, portal view, "to invoice" list | agency-os | 4-5 days |
+| P8 | MCP agency tools | agency-os | 1-2 days |
+| P9 | HM3 demo instance from config + seed script | agency-os | 1 day |
+| P10 | Realtime via Durable Objects; Queues for webhooks | port | 4-6 days |
 
-Total ~30-43 dev-days. Spike port estimate (11-17) is inside P1 + P7.
+Total ~37-53 dev-days.
 
-**Gate before P5:** verify Mercury AR read API works on Rafa's plan with read-only token. One curl. If not: P5 falls back to manual invoice entry for USD too.
+**Gate before P7:** verify Mercury AR read API on Rafa's plan with read-only token. One curl. If not: USD invoices entered by hand too.
+
+**Later (on HM3 purchase):** real HM3 instance (Rafa's account or HM3's), move HM3 projects from Rafa's instance (project export/import), cross-instance time pull for billing HM3, hm3.com hostname + email sender, HM3 billing its own clients.
 
 ## 12. Cost
 
 | Item | Monthly |
 |---|---|
-| Workers Paid | $5 |
-| Neon free | $0 (watch CU-h) |
+| Workers Paid (Rafa's account, all instances there) | $5 |
+| Neon free, one project per instance | $0 (watch CU-h) |
 | R2 | $0 under 10 GB |
 | Hyperdrive, Queues, DO, Cron | inside Workers Paid allowances at this scale |
 | Mercury | current plan, no upgrade |
-| Card fees | ~2.9% + 30¢ per card payment, paid only when client pays by card |
+| Card fees | ~2.9% + 30¢ per card payment, only when client pays by card |
+| Instance in agency's own account | agency pays own $5 + own Neon |
 
 ## 13. Risks
 
-1. Prod Hyperdrive pooling unverified. Spike drains pool per request (dev hack). P1 must verify on real deploy.
-2. Hidden-task leak via a missed path. Mitigation: path inventory + per-path test + forbidden-string CI check.
-3. Mercury AR API access on Rafa's plan unverified (gate above).
-4. Neon CU-h exhausted by chatty crons or realtime keeping DB awake.
-5. Upstream Kaneo drift. Mitigation: agency code in new dirs; merge port monthly.
-6. White-label hostname across two Cloudflare accounts.
+1. Prod Hyperdrive pooling unverified. Spike drains pool per request (dev hack). P1 verifies on real deploy.
+2. Leak via missed path (hidden items, multi-project access). Mitigation: path inventory + per-path tests + `instance check`.
+3. Mercury AR API access unverified (gate above).
+4. Neon CU-h exhausted by chatty crons or realtime. Neon free limits re-checked at P4.
+5. Upstream Kaneo drift. Multi-project tasks touch many files → harder merges. Mitigation: home-project design keeps most code unchanged; merge port monthly.
+6. `deploy --all` leaves instances on mixed versions after a failed migration. Mitigation: migrate-then-deploy per instance, stop on first failure, report which instances updated.
 
 ## 14. Left to builder
 
@@ -279,12 +339,15 @@ Total ~30-43 dev-days. Spike port estimate (11-17) is inside P1 + P7.
 - Exact cron cadences inside Neon limits.
 - Pix BR Code payload library or own encoder.
 - PDF rendering approach on Workers.
-- Hostname mechanism for HM3 (SaaS custom hostname vs proxy Worker).
-- UI layout of portal pages, within Kaneo's existing design system.
-- Test framework choices: match Kaneo's existing (vitest).
+- Custom hostname mechanism per instance.
+- Instance tool language/runtime (match repo: TypeScript + tsx).
+- Portal page layout within Kaneo's design system.
+- Test framework: match Kaneo (vitest).
 
 ## 15. Open questions for Rafa
 
 None. Answered:
 
-1. Private staff comments on client-visible cards → YES (Rafa 2026-12-01). See §9.
+1. Private staff comments on client-visible cards → YES (2026-12-01). §9.
+2. Productize; HM3 gets own OS later → instance per agency (2026-12-02). §7.2, §8.4.
+3. Tasks in several projects → yes, Notion-style (2026-12-02). §9b.
